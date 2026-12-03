@@ -1,5 +1,9 @@
 <!DOCTYPE html><html lang="uk"><head><meta charset="utf-8"><title>ПОТАПЧУК: СМЕРДЯЧА ЗИМА</title>
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1,user-scalable=no">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#06020e">
 <link rel="icon" type="image/png" href="icons/favicon.png">
 <link rel="apple-touch-icon" href="icons/favicon.png">
 <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&family=Share+Tech+Mono&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
@@ -660,7 +664,7 @@ import*as BGU from 'three/addons/utils/BufferGeometryUtils.js';
 const $=i=>document.getElementById(i),MAXP=7;
 /* ---------- налаштування / збереження ---------- */
 const ST={get(k,d){try{const v=localStorage.getItem('pt_'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('pt_'+k,JSON.stringify(v))}catch(e){}}};
-const CFG={sens:ST.get('sens',1),vol:ST.get('vol',.85),q:ST.get('gq',2),diff:ST.get('diff',1)};const GQ={pr:[.6,1,1.5],sn:[300,800,1500],far:[110,200,320],fog:[1.35,1.15,1],nm:['НИЗЬКА','СЕРЕДНЯ','ВИСОКА']};
+const CFG={sens:ST.get('sens',1),vol:ST.get('vol',.85),q:ST.get('gq',matchMedia('(pointer:coarse)').matches?0:2),diff:ST.get('diff',1)};const GQ={pr:[.6,1,1.5],sn:[300,800,1500],far:[110,200,320],fog:[1.35,1.15,1],nm:['НИЗЬКА','СЕРЕДНЯ','ВИСОКА']};
 let muted=false;const GV=()=>muted?0:Math.pow(Math.max(0,Math.min(1,CFG.vol)),2);window.GVOL=GV; /* загальна гучність: музика + усі звуки; квадратична крива, щоб повзунок відчутно тишив */
 const DIFF=[{n:'ЛЕГКА',ps:5.0,t:240,bn:0},{n:'ЗВИЧАЙНА',ps:5.8,t:240,bn:0},{n:'СКЛАДНА',ps:6.6,t:240,bn:0}];
 const STAT=ST.get('stat',{g:0,w:0,e:0,k:0});
@@ -2346,8 +2350,17 @@ function loop(){requestAnimationFrame(loop);const dt=Math.min(clk.getDelta(),.1)
 /* ---------- сенсорне керування (телефон) ---------- */
 const TOUCH=matchMedia('(pointer:coarse)').matches||/[?&]touch=1/.test(location.search);
 if(TOUCH){
+ /* забороняємо масштаб подвійним тапом і щипком (iPhone Safari і Android) */
+ ['gesturestart','gesturechange','gestureend'].forEach(ev=>document.addEventListener(ev,e=>e.preventDefault(),{passive:false}));
+ let lastTapEnd=0;
+ document.addEventListener('touchend',e=>{const now=Date.now();if(now-lastTapEnd<400&&!(e.target.closest&&e.target.closest('button,.tb,input,select,textarea')))e.preventDefault();lastTapEnd=now},{passive:false});
+ document.addEventListener('touchmove',e=>{if(e.touches.length>1)e.preventDefault()},{passive:false});
  const css=document.createElement('style');
- css.textContent='#tz{position:fixed;inset:0;z-index:3;display:none;pointer-events:none;touch-action:none;-webkit-user-select:none;user-select:none}#tz.on{display:block}'
+ css.textContent='html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none;-webkit-tap-highlight-color:transparent;touch-action:manipulation}'
+  +'body{padding:env(safe-area-inset-top,0) env(safe-area-inset-right,0) env(safe-area-inset-bottom,0) env(safe-area-inset-left,0)}'
+  +'#menu{height:100dvh;padding-bottom:24px}#gh{display:none!important}'
+  +'button{min-height:46px}canvas,#tz,#tz *{touch-action:none}#menu{touch-action:pan-y}'
+  +'#tz{position:fixed;inset:0;z-index:3;display:none;pointer-events:none;touch-action:none;-webkit-user-select:none;user-select:none}#tz.on{display:block}'
  +'#lk{position:absolute;right:0;top:0;width:62%;height:100%;pointer-events:auto;touch-action:none}'
  +'#jy{position:absolute;left:4vw;bottom:7vh;width:150px;height:150px;border-radius:50%;background:rgba(255,255,255,.08);box-shadow:0 0 0 3px rgba(255,255,255,.3);pointer-events:auto;touch-action:none}'
  +'#jk{position:absolute;left:50px;top:50px;width:50px;height:50px;border-radius:50%;background:rgba(255,255,255,.4)}'
@@ -2386,7 +2399,10 @@ if(TOUCH){
    if(ty==='h'){K[arg]=1;b.classList.add('on')}else if(ty==='t'){sprT^=1;b.classList.toggle('on',!!sprT);setK()}else if(ty==='k')key(arg);else arg()});
   const up=()=>{if(ty==='h'){K[arg]=0;b.classList.remove('on')}};b.addEventListener('pointerup',up);b.addEventListener('pointercancel',up);
   $('tr').appendChild(b);TB[id]={b,sf}}
- $('fs').addEventListener('pointerdown',async()=>{try{await document.documentElement.requestFullscreen();await screen.orientation.lock('landscape')}catch(e){}});
+ const goFull=async()=>{if(!document.fullscreenElement&&document.documentElement.requestFullscreen){try{await document.documentElement.requestFullscreen({navigationUI:'hide'})}catch(e){return}}try{await screen.orientation.lock('landscape')}catch(e){}};
+ $('fs').addEventListener('pointerdown',goFull);
+ /* на телефоні – повний екран з першого дотику */
+ addEventListener('pointerdown',()=>{if(!document.fullscreenElement)goFull()},{passive:true});
  setInterval(()=>{const on=G.ph==='play'&&!!L;tz.classList.toggle('on',on);rot.style.display=(on&&innerHeight>innerWidth)?'flex':'none';
   if(!on){K.KeyW=K.KeyS=K.KeyA=K.KeyD=0;return}
   const dead=L.out||L.esc;jy.style.display=$('tr').style.display=dead?'none':'';
@@ -2439,7 +2455,7 @@ let ac;function sfx(d,v,clk){try{ac=ac||new(window.AudioContext||webkitAudioCont
  if(clk){const o=ac.createOscillator(),q=ac.createGain();o.type='square';o.frequency.setValueAtTime(140,ac.currentTime);o.frequency.exponentialRampToValueAtTime(40,ac.currentTime+.09);const k=window.GVOL?GVOL():1;q.gain.setValueAtTime(Math.max(.0001,.12*k),ac.currentTime);q.gain.exponentialRampToValueAtTime(.0001,ac.currentTime+.1);o.connect(q);q.connect(ac.destination);o.start();o.stop(ac.currentTime+.11)}}catch(e){}}
 window.vhsOpen=sh=>{const b=$('boot');b.classList.remove('go');b.style.display='block';void b.offsetWidth;noise(sh?600:1000,1);sfx(sh?.5:.9,.1,1);
  setTimeout(()=>b.classList.add('go'),sh?250:650);setTimeout(()=>b.style.display='none',sh?1100:1600)};
-addEventListener('pointerdown',e=>{const t=e.target.closest&&e.target.closest('button,.tb');if(!t)return;const g=t.classList.contains('tb');noise(g?90:170,g?.18:.5);sfx(g?.08:.18,g?.04:.1)},true);
+addEventListener('pointerdown',e=>{const t=e.target.closest&&e.target.closest('button,.tb');if(!t)return;const g=t.classList.contains('tb');sfx(g?.08:.18,g?.04:.1)},true);
 vhsOpen(0)})();
 </script><script>(()=>{let ac;const bp=f=>{try{ac=ac||new(window.AudioContext||webkitAudioContext)();const o=ac.createOscillator(),g=ac.createGain();o.type='square';o.frequency.value=f;g.gain.value=.03*(window.GVOL?GVOL():1);o.connect(g);g.connect(ac.destination);o.start();o.stop(ac.currentTime+.05)}catch(e){}};
 addEventListener('keydown',e=>{const m=document.getElementById('menu');if(!m||m.classList.contains('hide')||m.classList.contains('lb')||(e.code!=='ArrowDown'&&e.code!=='ArrowUp'))return;const bs=[...m.querySelectorAll('button')].filter(b=>b.offsetParent);if(!bs.length)return;let i=bs.indexOf(document.activeElement);i=(i+(e.code==='ArrowDown'?1:-1)+bs.length)%bs.length;bs[i].focus();e.preventDefault()});
