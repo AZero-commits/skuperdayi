@@ -1550,7 +1550,7 @@ function bound(p){const hs=MAPID===1,py=p.y||0;for(const[a,b,c,d,top,base]of WAL
  if((p.pig||p.hlk>0)&&!hs)for(const[hx,hz]of HS){const nx=Math.max(hx-1.1,Math.min(p.x,hx+1.1)),nz=Math.max(hz+3.5,Math.min(p.z,hz+4.1)),dx=p.x-nx,dz=p.z-nz;if(dx*dx+dz*dz<.36){const l=Math.hypot(dx,dz);if(l>1e-4){p.x=nx+dx/l*.6;p.z=nz+dz/l*.6}else p.z=hz+4.7}}
  if(!hs||py<2.5)for(const[x,z,rr]of COL){const dx=p.x-x,dz=p.z-z,d=Math.hypot(dx,dz),r=rr;if(d<r&&d>0){p.x=x+dx/d*r;p.z=z+dz/d*r}}const LM=MAPID===1?NH-.8:MAPID===3?13.6:145;p.x=Math.max(-LM,Math.min(LM,p.x));p.z=Math.max(-LM,Math.min(LM,p.z));if(MAPID===3)elBound(p)}
 const snap=()=>{const m={t:'s',mp:G.mp|0,ph:G.ph,tm:G.tm,w:G.w,bt:G.bt,bn:G.bn,ev:G.ev,
- p:Object.values(G.p).map(({id,name,pig,zh,ivn,pl,px,pz,x,y,z,yaw,a,b,rg,vl,out,vx,vz,sw,bs,fc,esc,ec,pk,kl,fo,lv,rv,iv,cb,hlk,ds,ddx,ddz,hc,uq})=>({id,name,pig,zh,ivn,pl,px,pz,x,y,z,yaw,a,b,rg,vl,out,vx,vz,sw,bs,fc,esc,ec,pk,kl,fo,lv,rv,iv,cb,hlk,ds,ddx,ddz,hc,uq})),
+ p:Object.values(G.p).map(({id,name,pig,zh,ivn,pl,px,pz,x,y,z,yaw,a,b,rg,vl,out,vx,vz,sw,bs,fc,esc,ec,pk,kl,fo,lv,rv,iv,cb,hlk,ds,ddx,ddz,hc,uq,lean})=>({id,name,pig,zh,ivn,pl,px,pz,x,y,z,yaw,a,b,rg,vl,out,vx,vz,sw,bs,fc,esc,ec,pk,kl,fo,lv,rv,iv,cb,hlk,ds,ddx,ddz,hc,uq,lean})),
  el:G.el,pc:G.pc,c:G.c.map(c=>[c.x,c.y,c.z,c.sn|0]),pd:G.pd,fl:G.fl.map(f=>[f.x,f.y,f.z,f.on,f.l]),it:G.it,gn:G.gn,ib:G.ibx||[],fv:G.fv|0,e:evq.splice(0)};if(G.ph==='end')m.sc=G.sc;return m};
 class WSPeer{constructor(id){const P=this;P.h={};P.cs={};let ws;try{ws=new WebSocket((window.WS_HOST?'wss://'+window.WS_HOST:(location.protocol==='https:'?'wss://':'ws://')+location.host)+'/ws')}catch(e){ws={readyState:3,send(){},close(){}};setTimeout(()=>P.emit('error',{type:'network'}),0)}P.ws=ws;
  ws.onopen=()=>ws.send(JSON.stringify({t:'reg',id}));ws.onerror=ws.onclose=()=>P.emit('error',{type:'network'});
@@ -1575,7 +1575,7 @@ function hostNet(){peer=new Peer('npig-'+code);
  peer.on('connection',c=>{c.on('data',m=>{const p=G.p[c.peer];
   if(m.t==='j'){if(Object.keys(G.p).length>=MAXP-(AIV?1:0)||G.ph!=='lobby'){c.send({t:'full'});setTimeout(()=>c.close(),300);return}
    conns[c.peer]=c;newP(c.peer,String(m.name||'Гравець').slice(0,14));c.send({t:'w',id:c.peer})}
-  else if(m.t==='st'&&p&&!p.out&&!p.esc&&G.ph==='play')Object.assign(p,{x:+m.x||0,y:+m.y||0,z:+m.z||0,yaw:+m.yaw||0,a:m.a|0,fo:!!m.fo});
+  else if(m.t==='st'&&p&&!p.out&&!p.esc&&G.ph==='play')Object.assign(p,{x:+m.x||0,y:+m.y||0,z:+m.z||0,yaw:+m.yaw||0,a:m.a|0,fo:!!m.fo,vx:+m.vx||0,vz:+m.vz||0,lean:+m.lean||0});
   else if(m.t==='hit'&&p&&p.pig&&G.ph==='play')hostStrike(p);
   else if(m.t==='sl'&&p&&p.ivn&&G.ph==='play'){if(isFinite(+m.x)&&isFinite(+m.z)){p.x=+m.x;p.z=+m.z}hostSlam(p,p.fvt>0)}
   else if(m.t==='fv'&&p&&p.ivn&&G.ph==='play'){p.fvt=Math.min(8,+m.T||4)+1.5;EV({k:'frt',x:p.x,z:p.z,id:p.id})}
@@ -1596,7 +1596,7 @@ function join(cd){if(joinBusy)return;joinBusy=true;code=cd;say('Підключа
  peer.on('open',()=>{conn=peer.connect('npig-'+cd);conn.on('open',()=>{ok=1;say('');conn.send({t:'j',name:me.name})});
   conn.on('data',m=>{if(m.t==='w')me.id=m.id;else if(m.t==='full'){fl=1;say('Лобі зайняте або гра триває')}else if(m.t==='s')apply(m)});
   conn.on('close',()=>{joinBusy=false;if(fl)return;if(G.ph==='play'||G.ph==='end')location.reload();else say('Зв’язок втрачено')})})}
-const POSK=['x','y','z','yaw','a','vx','vz','fo'];
+const POSK=['x','y','z','yaw','a','vx','vz','fo','lean'];
 function apply(m){const was=G.ph;G.mp=m.mp|0;G.ph=m.ph;G.tm=m.tm;G.w=m.w;G.c=m.c;G.fl=m.fl||[];G.it=m.it||[];G.gn=m.gn||[];G.pd=m.pd||[];G.bt=m.bt;G.bn=m.bn;G.ev=m.ev;G.sc=m.sc||G.sc;G.el=m.el||null;G.pc=m.pc||null;G.elT=performance.now();const seen={};
  for(const q of m.p){seen[q.id]=1;const p=G.p[q.id]||(G.p[q.id]={});
   if(q.id===me.id){const st=was!=='play'&&m.ph==='play';if(q.rg>0&&!(p.rg>0)){p.vx=q.vx;p.vz=q.vz}for(const k in q){if(!st&&POSK.includes(k))continue;p[k]=q[k]}}else Object.assign(p,q)}
@@ -1688,7 +1688,7 @@ function ivFly(dt){const j=L.jmp;j.t+=dt;const u=Math.min(1,j.t/j.T);
  else{L.x=j.x0+(j.x1-j.x0)*u;L.z=j.z0+(j.z1-j.z0)*u;L.y=H(L.x,L.z)+Math.sin(u*Math.PI)*j.h}
  L.vy=0;L.vx=L.vz=0;L.a=0;
  if(u>=1){const f=j.f;L.jmp=null;bound(L);L.y=H(L.x,L.z);shk=Math.max(shk,f?2.2:1.3);burst(L.x,L.y+.3,L.z,'s',70,11);if(f)burst(L.x,L.y+.5,L.z,'g',80,13);if(host)hostSlam(L,f);else conn&&conn.open&&conn.send({t:'sl',x:L.x,z:L.z,f:f?1:0})}
- if(!host){sendT-=dt;if(sendT<=0){sendT=.066;conn&&conn.open&&conn.send({t:'st',x:L.x,y:L.y,z:L.z,yaw:L.yaw,a:L.a,fo:L.fo})}}}
+ if(!host){sendT-=dt;if(sendT<=0){sendT=.066;conn&&conn.open&&conn.send({t:'st',x:L.x,y:L.y,z:L.z,yaw:L.yaw,a:L.a,fo:L.fo,vx:L.vx,vz:L.vz,lean:L.lean})}}}
 /* V: пердіж-ракета — злітає, бачить усіх, падає в точку й миттєво вбиває */
 function ivFart(){if(!L||!L.ivn||L.out||L.esc||G.ph!=='play'||L.cd7>0||L.jmp||L.rg>0||L.tg>0)return;const t=ivTarget(50),d=Math.hypot(t[0]-L.x,t[1]-L.z),T=3.6+d*.012;
  L.jmp={t:0,T,x0:L.x,z0:L.z,x1:t[0],z1:t[1],h:34,f:1};L.cd7=30;L.sl=0;L.yaw=Math.atan2(t[0]-L.x,t[1]-L.z);L.fvt=T+1.5;
@@ -1732,25 +1732,39 @@ addEventListener('keydown',e=>{if(e.code!=='Escape'||G.ph!=='play'||!$('tc').cla
  if(!$('help').classList.contains('hide'))return;
  const h=$('pz').classList.contains('hide');if(h){document.exitPointerLock?.();$('pz').classList.remove('hide')}else{pzHide();lock()}});
 addEventListener('resize',()=>{R.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()});
+/* реакція на удар об перешкоду під час бігу/слайду: легкий поштовх або падіння в регдолл */
+function bumpLocal(dt,px0,pz0,bx,bz){
+ const pl=Math.hypot(L.x-bx,L.z-bz);if(pl<.002||dt<=0||L.tg>0||L.rg>0)return;
+ const nx=(L.x-bx)/pl,nz=(L.z-bz)/pl,vx=(bx-px0)/dt,vz=(bz-pz0)/dt,dvn=vx*nx+vz*nz,imp=-dvn;
+ if(imp<3)return;
+ if(imp>=7){const tx=vx-dvn*nx,tz=vz-dvn*nz;
+  L.tg=Math.min(1.7,.75+imp*.045);L.vx=nx*imp*.35+tx*.45;L.vz=nz*imp*.35+tz*.45;L.a=4;L.lean=0;
+  shk=Math.max(shk,Math.min(1.2,imp/9));AU.hit(1,.6);big('ВРІЗАВСЯ!','#ff8a2a',800)}
+ else{L.lean=Math.min(1,imp/7);L.stg=.45;L.x+=nx*imp*.06;L.z+=nz*imp*.06;shk=Math.max(shk,imp/14)}
+}
 function localStep(dt){if(!L||G.ph!=='play'||performance.now()<ldUntil)return;
- for(const k of['cd','cd2','cd3','cd4','cd5','cd6','cd7','rad','tg'])L[k]=(L[k]||0)-dt;
+ for(const k of['cd','cd2','cd3','cd4','cd5','cd6','cd7','rad','tg','stg'])L[k]=(L[k]||0)-dt;L.lean=Math.max(0,(L.lean||0)-dt*1.8);
  if(L.out||L.esc)return;
  if(L.ivn&&L.jmp){ivFly(dt);return}
  if(L.jmp&&!L.ivn)L.jmp=null;
+ const px0=L.x,pz0=L.z,mvK=K.KeyW||K.KeyA||K.KeyS||K.KeyD;
+ /* спотикання на бігу (рідко, на нерівності) і послизання на льоду озера */
+ if(L.spr&&!(L.tg>0)&&!(L.rg>0)&&mvK&&Math.random()<dt*.06&&L.y-H(L.x,L.z,L.y)<.2){L.tg=.9;L.vx=Math.sin(L.yaw)*6;L.vz=Math.cos(L.yaw)*6;L.a=4;L.lean=0;feed('СПОТИКНУВСЯ','#ffb02e')}
+ if(MAPID===2&&!(L.tg>0)&&!(L.rg>0)&&mvK&&Math.hypot(L.x,L.z)<38&&Math.random()<dt*(L.spr?.12:.05)){L.tg=.8;L.vx=Math.sin(L.yaw)*7;L.vz=Math.cos(L.yaw)*7;L.a=4;L.lean=0;feed('ПОСЛИЗНУВСЯ НА ЛЬОДУ','#7fe9ff')}
  const rg=L.rg>0||L.tg>0,f=rg?0:(K.KeyW?1:0)-(K.KeyS?1:0),s=rg?0:(K.KeyD?1:0)-(K.KeyA?1:0);
  let dx=-Math.sin(cy)*f+Math.cos(cy)*s,dz=-Math.cos(cy)*f-Math.sin(cy)*s;const l=Math.hypot(dx,dz);if(l){dx/=l;dz/=l}
  const wantS=(K.ShiftLeft||K.ShiftRight)&&l>0&&!rg&&!L.sl&&!(G.fv&&!L.pig);
  if(wantS&&!L.ex&&L.st>0){L.spr=1;L.st=Math.max(0,L.st-(L.pig?15:10)*dt);if(L.st<=0)L.ex=1}
  else{L.spr=0;const nf=FIRE.some(c=>Math.hypot(c.x-L.x,c.z-L.z)<5&&(MAPID!==1||L.y<2));L.st=Math.min(100,L.st+(nf?32:l?9:18)*(L.pig?1:1.6)*dt);if(L.ex&&L.st>25)L.ex=0}
- let sp=(L.ivn?4.3:L.pig?6.2:5.8)*(L.spr?1.6:1)*(1-.3*((L.b>>4&1)+(L.b>>5&1)))*(L.sw>0?.55:1)*(L.bs>0?1.3:1);const DS=L.ds>0&&!L.pig;if(DS){sp=11.5;if(!l){dx=L.ddx||0;dz=L.ddz||0;L.yaw=Math.atan2(dx,dz)}if(L.ds>1.7){L.x+=(L.ddx||0)*16*dt;L.z+=(L.ddz||0)*16*dt}if(Math.random()<dt*25)burst(L.x,L.y+.1,L.z,'s',1,2)}
+ let sp=(L.ivn?4.3:L.pig?6.2:5.8)*(L.spr?1.6:1)*(1-.3*((L.b>>4&1)+(L.b>>5&1)))*(L.sw>0?.55:1)*(L.bs>0?1.3:1)*(L.stg>0?.45:1);const DS=L.ds>0&&!L.pig;if(DS){sp=11.5;if(!l){dx=L.ddx||0;dz=L.ddz||0;L.yaw=Math.atan2(dx,dz)}if(L.ds>1.7){L.x+=(L.ddx||0)*16*dt;L.z+=(L.ddz||0)*16*dt}if(Math.random()<dt*25)burst(L.x,L.y+.1,L.z,'s',1,2)}
  if(K.KeyC&&!rg){if(!L.sl){L.sl=1;L.vx=dx*sp;L.vz=dz*sp}}else L.sl=0;
  if(L.sl||rg){const sr=MAPID===1&&stairAt(L.x,L.z),gx=MAPID===1?(sr?F2/(sr.xb-sr.xa):0):H(L.x+.5,L.z)-H(L.x-.5,L.z),gz=MAPID===1?0:H(L.x,L.z+.5)-H(L.x,L.z-.5);
   const gk=L.sl?20:2;L.vx+=(-gx*gk+dx*5)*dt;L.vz+=(-gz*gk+dz*5)*dt;const k=Math.exp(-(rg?5:.3)*dt);L.vx*=k;L.vz*=k;const v=Math.hypot(L.vx,L.vz);if(v>34){L.vx*=34/v;L.vz*=34/v}
   L.x+=L.vx*dt;L.z+=L.vz*dt;if(v>1&&!rg)L.yaw=Math.atan2(L.vx,L.vz);L.a=(L.rg>0||L.tg>0)?4:3;if(v>4&&Math.random()<dt*20)burst(L.x,L.y+.1,L.z,'s',2,2)}
- else{L.x+=dx*sp*dt;L.z+=dz*sp*dt;if(vwFP)L.yaw=cy+Math.PI;else if(l){let t=Math.atan2(dx,dz)-L.yaw;t=Math.atan2(Math.sin(t),Math.cos(t));L.yaw+=t*Math.min(1,dt*12)}L.a=DS?2:l?(L.spr?2:1):0}
+ else{L.vx=dx*sp;L.vz=dz*sp;L.x+=dx*sp*dt;L.z+=dz*sp*dt;if(vwFP)L.yaw=cy+Math.PI;else if(l){let t=Math.atan2(dx,dz)-L.yaw;t=Math.atan2(Math.sin(t),Math.cos(t));L.yaw+=t*Math.min(1,dt*12)}L.a=DS?2:l?(L.spr?2:1):0}
  if(L.pl>0&&!L.pig){const ax=L.px-L.x,az=L.pz-L.z,dd=Math.hypot(ax,az);if(dd>1.6){L.x+=ax/dd*10*dt;L.z+=az/dd*10*dt}}
- bound(L);treeCheck(dt);const g=H(L.x,L.z,L.y);L.vy=(L.vy||0)-20*dt;L.y+=L.vy*dt;if(MAPID===1){const ce=L.y<F2-1.3?HCEIL-1.9:F2+HCEIL-1.9;if(!stairAt(L.x,L.z)&&L.y>ce){L.y=ce;L.vy=Math.min(0,L.vy)}if(L.vy<=0&&L.y-g<.45)L.y=Math.min(L.y,g)}if(L.y<=g){L.y=g;L.vy=0;if(K.Space&&!rg&&!L.ivn)L.vy=7}
- if(MAPID===3)elLocal();if(!host){sendT-=dt;if(sendT<=0){sendT=.066;conn&&conn.open&&conn.send({t:'st',x:L.x,y:L.y,z:L.z,yaw:L.yaw,a:L.a,fo:L.fo})}}}
+ const bx=L.x,bz=L.z;bound(L);bumpLocal(dt,px0,pz0,bx,bz);treeCheck(dt);const g=H(L.x,L.z,L.y);L.vy=(L.vy||0)-20*dt;L.y+=L.vy*dt;if(MAPID===1){const ce=L.y<F2-1.3?HCEIL-1.9:F2+HCEIL-1.9;if(!stairAt(L.x,L.z)&&L.y>ce){L.y=ce;L.vy=Math.min(0,L.vy)}if(L.vy<=0&&L.y-g<.45)L.y=Math.min(L.y,g)}if(L.y<=g){L.y=g;L.vy=0;if(K.Space&&!rg&&!L.ivn)L.vy=7}
+ if(MAPID===3)elLocal();if(!host){sendT-=dt;if(sendT<=0){sendT=.066;conn&&conn.open&&conn.send({t:'st',x:L.x,y:L.y,z:L.z,yaw:L.yaw,a:L.a,fo:L.fo,vx:L.vx,vz:L.vz,lean:L.lean})}}}
 /* ---------- панель ---------- */
 let slots=[];
 /* ---------- пикселизация canvas ---------- */
@@ -2212,6 +2226,7 @@ const _bw=new THREE.Vector3();function ragdoll(v,p,dt){
  if(p.a===4){if(!v.rdOn){v.rdOn=1;v.rd=0;v.rdir=Math.random()<.5?-1:1}v.rd+=dt}else{v.rdOn=0;v.rd=0}
  const t=v.rd;let px=0,pz=0,hop=0,oy=0,oz=0;
  if(v.pig){if(v.rdOn){const f=Math.min(1,t/.8),e=1-Math.pow(1-f,2.4);px=v.rdir*e*Math.PI*2;pz=Math.sin(t*11)*.55*Math.exp(-t*2.4);hop=Math.abs(Math.sin(t*5.6))*1.2*Math.exp(-t*1.7);oy=.9*(1-Math.cos(px));oz=-.9*Math.sin(px)}else if(p.a===3)px=1.2;else{px=v.sk*.45;if(v.ivb)hop=Math.sin(Math.min(1,v.sk)*Math.PI)*.6}}
+ if(!v.pig&&!v.rdOn&&p.lean>0){const w=Math.sin(performance.now()/1000*16)*p.lean*.12;px+=-.28*p.lean+w;pz+=w*.7}
  v.inn.rotation.x=px;v.inn.rotation.z=pz;v.inn.position.set(0,hop+oy,oz)}
 function treeCheck(dt){if(!L||L.out||L.esc||L.ivn||G.ph!=='play'||L.tg>0)return;
  let hit=null;const yy=L.y+.9;
